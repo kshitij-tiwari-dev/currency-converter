@@ -1,113 +1,100 @@
 // ==============================
-// UI FEATURES
+// BACKEND SERVER (Node.js + Express)
 // ==============================
-document.querySelectorAll("a[href^='#']").forEach(anchor => {
-    anchor.addEventListener("click", function(e) {
-        const target = document.querySelector(this.getAttribute("href"));
-        if (target) {
-            e.preventDefault();
-            target.scrollIntoView({ behavior: "smooth" });
-        }
-    });
+
+const express = require("express");
+const cors = require("cors");
+const path = require("path");
+
+const app = express();
+
+// ==============================
+// MIDDLEWARE
+// ==============================
+app.use(cors());
+app.use(express.json());
+
+// ==============================
+// SERVE FRONTEND
+// ==============================
+
+// Serve static files (CSS, JS, etc.)
+app.use(express.static(path.join(__dirname, "../public")));
+
+// Default route → Dashboard
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "../public/pages/dashboard.html"));
 });
 
-document.querySelectorAll("button").forEach(btn => {
-    btn.addEventListener("click", () => {
-        btn.style.transform = "scale(0.95)";
-        setTimeout(() => {
-            btn.style.transform = "scale(1)";
-        }, 150);
-    });
-});
-
 // ==============================
-// ELEMENTS
+// API: CURRENCY CONVERSION
 // ==============================
-const amount = document.getElementById("amount");
-const fromCurrency = document.getElementById("fromCurrency");
-const toCurrency = document.getElementById("toCurrency");
-const result = document.getElementById("result");
-const convertBtn = document.getElementById("convertBtn");
-const swapBtn = document.getElementById("swap");
+app.post("/convert", async (req, res) => {
 
-// ==============================
-// CURRENCIES
-// ==============================
-const currencies = [
-    "USD","INR","EUR","GBP","JPY","AUD","CAD","CNY","CHF","SGD"
-];
+    const { amount, from, to } = req.body;
 
-if (fromCurrency && toCurrency) {
-    currencies.forEach(currency => {
-        const opt1 = document.createElement("option");
-        const opt2 = document.createElement("option");
+    // Validation
+    if (!amount || !from || !to) {
+        return res.status(400).json({
+            error: "Missing required fields"
+        });
+    }
 
-        opt1.value = opt2.value = currency;
-        opt1.text = opt2.text = currency;
+    if (isNaN(amount) || amount <= 0) {
+        return res.status(400).json({
+            error: "Invalid amount"
+        });
+    }
 
-        fromCurrency.add(opt1);
-        toCurrency.add(opt2);
-    });
+    try {
+        // Fetch live exchange rates
+        const response = await fetch(
+            `https://api.exchangerate-api.com/v4/latest/${from}`
+        );
 
-    fromCurrency.value = "USD";
-    toCurrency.value = "INR";
-}
+        const data = await response.json();
 
-// ==============================
-// CONVERT (BACKEND CALL)
-// ==============================
-if (convertBtn) {
-    convertBtn.addEventListener("click", async () => {
-
-        if (!amount.value || amount.value <= 0) {
-            result.innerText = "Enter valid amount";
-            return;
-        }
-
-        result.innerText = "Converting...";
-
-        try {
-            const res = await fetch("/convert", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    amount: amount.value,
-                    from: fromCurrency.value,
-                    to: toCurrency.value
-                })
+        // Check currency exists
+        if (!data.rates || !data.rates[to]) {
+            return res.status(400).json({
+                error: "Invalid currency code"
             });
-
-            const data = await res.json();
-
-            if (data.error) {
-                result.innerText = "Conversion failed";
-                return;
-            }
-
-            const formatted = new Intl.NumberFormat("en-US", {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 6
-            }).format(data.result);
-
-            result.innerText =
-                `${data.amount} ${data.from} = ${formatted} ${data.to}`;
-
-        } catch (err) {
-            console.error(err);
-            result.innerText = "Server error";
         }
-    });
-}
+
+        const rate = data.rates[to];
+
+        // Accurate conversion
+        const result = (parseFloat(amount) * rate).toFixed(6);
+
+        res.json({
+            amount,
+            from,
+            to,
+            rate,
+            result
+        });
+
+    } catch (error) {
+        console.error("Conversion error:", error);
+
+        res.status(500).json({
+            error: "Server error during conversion"
+        });
+    }
+});
 
 // ==============================
-// SWAP
+// 404 HANDLER
 // ==============================
-if (swapBtn) {
-    swapBtn.addEventListener("click", () => {
-        const temp = fromCurrency.value;
-        fromCurrency.value = toCurrency.value;
-        toCurrency.value = temp;
-    });
-}
+app.use((req, res) => {
+    res.status(404).send("404 - Page Not Found");
+});
+
+// ==============================
+// START SERVER
+// ==============================
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+    console.log(`🚀 Server running on port ${PORT}`);
+});
