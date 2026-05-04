@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Convert Currency</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<header>
+    <nav>
+        <ul>
+            <li><a href="home.html">Home</a></li>
+            <li><a href="dashboard.html">About</a></li>
+            <li><a href="help.html">Help</a></li>
+            <li><a href="contact.html">Contact</a></li>
+        </ul>
+    </nav>
+
+    <div class="header-content">
+        <h1>Currency Converter</h1>
+        <p>Convert currencies in real-time</p>
+    </div>
+</header>
+
+<main>
+
+<section class="converter">
+
+    <div class="converter-box">
+
+        <input type="number" id="amount" placeholder="Enter amount">
+
+        <div class="row">
+            <select id="fromCurrency"></select>
+            <button id="swap">⇄</button>
+            <select id="toCurrency"></select>
+        </div>
+
+        <button id="convertBtn">Convert</button>
+
+        <h2 id="result">Result: --</h2>
+
+    </div>
+
+</section>
+
+</main>
+
+<footer>
+    <small>© 2026 Currency Converter</small>
+</footer>
+
+<script src="../js/script.js"></script>
+</body>
+</html>
